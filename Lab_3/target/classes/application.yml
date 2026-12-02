@@ -1,0 +1,12 @@
+app:
+  base-url: https://opensource-demo.orangehrmlive.com/web/index.php
+  admin:
+    username: Admin
+    password: admin123
+
+selenium:
+  browser: chrome
+  # Set to true to run on CI / without a visible browser window
+  headless: false
+  implicit-wait-seconds: 5
+  explicit-wait-seconds: 15

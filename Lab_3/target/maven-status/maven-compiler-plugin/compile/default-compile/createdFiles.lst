@@ -1,0 +1,4 @@
+mk\finki\orangehrm\config\AppProperties$Admin.class
+mk\finki\orangehrm\config\AppProperties.class
+mk\finki\orangehrm\config\SeleniumProperties.class
+mk\finki\orangehrm\SeleniumTestApplication.class

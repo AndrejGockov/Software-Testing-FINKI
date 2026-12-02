@@ -1,0 +1,5 @@
+# Activate with -Dspring.profiles.active=test if you want to override
+# anything from the main application.yml just for test runs, e.g.:
+#
+# selenium:
+#   headless: true

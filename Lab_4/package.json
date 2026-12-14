@@ -1,0 +1,36 @@
+{
+  "name": "gorest-v3-postman-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated Postman/newman API tests for GoRest v3 (users, posts, comments)",
+  "scripts": {
+    "test": "node run.js",
+    "test:users": "node run.js users",
+    "test:users:read": "node run.js users read",
+    "test:users:create-positive": "node run.js users create-positive",
+    "test:users:create-negative": "node run.js users create-negative",
+    "test:users:update-positive": "node run.js users update-positive",
+    "test:users:update-negative": "node run.js users update-negative",
+    "test:users:delete-negative": "node run.js users delete-negative",
+    "test:users:delete-positive": "node run.js users delete-positive",
+    "test:posts": "node run.js posts",
+    "test:posts:read": "node run.js posts read",
+    "test:posts:create-positive": "node run.js posts create-positive",
+    "test:posts:create-negative": "node run.js posts create-negative",
+    "test:posts:update-positive": "node run.js posts update-positive",
+    "test:posts:update-negative": "node run.js posts update-negative",
+    "test:posts:delete-negative": "node run.js posts delete-negative",
+    "test:posts:delete-positive": "node run.js posts delete-positive",
+    "test:comments": "node run.js comments",
+    "test:comments:read": "node run.js comments read",
+    "test:comments:create-positive": "node run.js comments create-positive",
+    "test:comments:create-negative": "node run.js comments create-negative",
+    "test:comments:update-positive": "node run.js comments update-positive",
+    "test:comments:update-negative": "node run.js comments update-negative",
+    "test:comments:delete-negative": "node run.js comments delete-negative",
+    "test:comments:delete-positive": "node run.js comments delete-positive"
+  },
+  "dependencies": {
+    "newman": "^6.2.1"
+  }
+}

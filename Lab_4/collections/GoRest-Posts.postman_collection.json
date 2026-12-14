@@ -1,0 +1,4026 @@
+{
+  "info": {
+    "name": "GoRest v3 - Posts",
+    "description": "Automated CRUD tests for GoRest v3 `/posts`.\n\nRequires the environment variable `token`. Each run creates two helper users (authors) and its own posts, and removes everything in the teardown folder.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Runs after EVERY request in this collection (collection-level test script)",
+          "pm.test(\"Response time is below 5000 ms\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "pm.test(\"Not rate limited (429)\", function () {",
+          "    pm.expect(pm.response.code, \"Rate limit hit - run with a request delay (see README)\").to.not.equal(429);",
+          "});",
+          "pm.test(\"No server error (5xx)\", function () {",
+          "    pm.expect(pm.response.code).to.be.below(500);",
+          "});",
+          "if (![204, 304].includes(pm.response.code) && pm.response.text() !== '') {",
+          "    pm.test(\"Body is JSON\", function () {",
+          "        pm.expect(pm.response.headers.get('Content-Type') || '').to.include('json');",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://gorest.co.in/public/v3",
+      "type": "string"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "etag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "etagOld",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "samplePostId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "samplePostTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "samplePostUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expBody",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expStatus",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publishedAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userEmail2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postTitle2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postTitleUpdated",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postBodyText",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postBodyUpdated",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "negTitle",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Setup",
+      "item": [
+        {
+          "name": "Init run and check token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?page[size]=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "page[size]",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Generates a unique runId and derived test data, resets runtime variables and verifies that a token is configured."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New run: fresh unique data + clean runtime state, so the collection can be re-run any number of times",
+                  "const runId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);",
+                  "pm.collectionVariables.set('runId', runId);",
+                  "[\"userId\", \"userId2\", \"postId\", \"postId2\", \"etag\", \"etagOld\", \"samplePostId\", \"samplePostTitle\", \"samplePostUserId\", \"expTitle\", \"expBody\", \"expStatus\", \"expUserId\", \"publishedAt\"].forEach(function (k) { pm.collectionVariables.unset(k); });",
+                  "pm.collectionVariables.set(\"userEmail\", 'autotest.' + runId + '.author@example.com');",
+                  "pm.collectionVariables.set(\"userEmail2\", 'autotest.' + runId + '.author2@example.com');",
+                  "pm.collectionVariables.set(\"postTitle\", 'Autotest post ' + runId);",
+                  "pm.collectionVariables.set(\"postTitle2\", 'Autotest published post ' + runId);",
+                  "pm.collectionVariables.set(\"postTitleUpdated\", 'Autotest post ' + runId + ' (updated)');",
+                  "pm.collectionVariables.set(\"postBodyText\", 'Body of the autotest post ' + runId);",
+                  "pm.collectionVariables.set(\"postBodyUpdated\", 'Updated body of the autotest post ' + runId);",
+                  "pm.collectionVariables.set(\"negTitle\", 'Autotest negative ' + runId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"API token is configured in the environment\", function () {",
+                  "    pm.expect(pm.variables.get('token'), 'Set the \"token\" environment variable (see README)').to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create author user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Autotest Author {{runId}}\", \"email\": \"{{userEmail}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Author stored\", function () {",
+                  "    pm.collectionVariables.set('userId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Autotest Author2 {{runId}}\", \"email\": \"{{userEmail2}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Second user stored\", function () {",
+                  "    pm.collectionVariables.set('userId2', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Unique run data and two helper users (authors) that are removed in the teardown."
+    },
+    {
+      "name": "01 Read (public, no token)",
+      "item": [
+        {
+          "name": "List posts without token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Has data array and pagination meta\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.be.an('array').that.is.not.empty;",
+                  "    pm.expect(j.data.length).to.be.at.most(25);",
+                  "    pm.expect(j.meta).to.have.property('has_more').that.is.a('boolean');",
+                  "});",
+                  "pm.test(\"Every post matches the schema\", function () {",
+                  "    const postSchema = {",
+                  "        type: 'object',",
+                  "        required: ['id', 'user_id', 'title', 'body', 'status', 'read_only', 'created_at', 'updated_at'],",
+                  "        properties: {",
+                  "            id: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },",
+                  "            user_id: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },",
+                  "            title: { type: 'string' },",
+                  "            body: { type: 'string' },",
+                  "            status: { type: 'string', enum: ['draft', 'published'] },",
+                  "            published_at: { type: ['string', 'null'] },",
+                  "            read_only: { type: 'boolean' },",
+                  "            created_at: { type: 'string' },",
+                  "            updated_at: { type: 'string' }",
+                  "        }",
+                  "    };",
+                  "    const schema = { type: 'object', required: ['data', 'meta'], properties: { data: { type: 'array', items: postSchema } } };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "pm.test(\"Only read-only sample posts are visible without a token\", function () {",
+                  "    pm.response.json().data.forEach(p => pm.expect(p.read_only).to.be.true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get a sample post (store id)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?page[size]=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "page[size]",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Sample post stored\", function () {",
+                  "    const p = pm.response.json().data[0];",
+                  "    pm.expect(p, 'no sample post available').to.exist;",
+                  "    pm.collectionVariables.set('samplePostId', p.id);",
+                  "    pm.collectionVariables.set('samplePostTitle', p.title);",
+                  "    pm.collectionVariables.set('samplePostUserId', p.user_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get post by id (sample)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{samplePostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{samplePostId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"ETag header is present\", function () {",
+                  "    pm.expect(pm.response.headers.has('ETag')).to.be.true;",
+                  "});",
+                  "pm.test(\"Post matches the stored sample\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"samplePostId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"samplePostTitle\"));",
+                  "    pm.expect(j.read_only).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter by user_id of the sample post",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[user_id]={{samplePostUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[user_id]",
+                  "value": "{{samplePostUserId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"All posts belong to that user and the sample post is included\", function () {",
+                  "    const d = pm.response.json().data;",
+                  "    d.forEach(p => pm.expect(p.user_id).to.eql(pm.collectionVariables.get(\"samplePostUserId\")));",
+                  "    pm.expect(d.map(p => p.id)).to.include(pm.collectionVariables.get(\"samplePostId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter by status=published",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[status]=published&page[size]=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[status]",
+                  "value": "published"
+                },
+                {
+                  "key": "page[size]",
+                  "value": "50"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"All posts are published and have published_at\", function () {",
+                  "    pm.response.json().data.forEach(function (p) {",
+                  "        pm.expect(p.status).to.eql('published');",
+                  "        pm.expect(p.published_at).to.be.a('string');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Include user and comments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{samplePostId}}?include=user,comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{samplePostId}}"
+              ],
+              "query": [
+                {
+                  "key": "include",
+                  "value": "user,comments"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"user and comments are embedded\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('user');",
+                  "    pm.expect(j.comments).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sparse fields (fields[posts]=id,title)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?fields[posts]=id,title&page[size]=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "fields[posts]",
+                  "value": "id,title"
+                },
+                {
+                  "key": "page[size]",
+                  "value": "5"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only id and title are returned\", function () {",
+                  "    pm.response.json().data.forEach(p => pm.expect(Object.keys(p).sort()).to.eql(['id', 'title']));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by -created_at",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?sort=-created_at&page[size]=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "-created_at"
+                },
+                {
+                  "key": "page[size]",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Newest first\", function () {",
+                  "    const d = pm.response.json().data.map(p => Date.parse(p.created_at));",
+                  "    for (let i = 1; i < d.length; i++) { pm.expect(d[i - 1]).to.be.at.least(d[i]); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search by sample post title",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?search={{samplePostTitle}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{samplePostTitle}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Sample post is among the results\", function () {",
+                  "    pm.expect(pm.response.json().data.map(p => p.id)).to.include(pm.collectionVariables.get(\"samplePostId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative: page size above maximum",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?page[size]=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "page[size]",
+                  "value": "101"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative: unknown filter field",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[nonexistent]=x",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[nonexistent]",
+                  "value": "x"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative: non-existent post id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{$randomUUID}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{$randomUUID}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative: malformed post id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/not-a-uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "not-a-uuid"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [400, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Create - positive",
+      "item": [
+        {
+          "name": "Create post (status omitted -> draft)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId}}\", \"title\": \"{{postTitle}}\", \"body\": \"{{postBodyText}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Response contains the new draft post\", function () {",
+                  "    const postSchema = {",
+                  "        type: 'object',",
+                  "        required: ['id', 'user_id', 'title', 'body', 'status', 'read_only', 'created_at', 'updated_at'],",
+                  "        properties: {",
+                  "            id: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },",
+                  "            user_id: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },",
+                  "            title: { type: 'string' },",
+                  "            body: { type: 'string' },",
+                  "            status: { type: 'string', enum: ['draft', 'published'] },",
+                  "            published_at: { type: ['string', 'null'] },",
+                  "            read_only: { type: 'boolean' },",
+                  "            created_at: { type: 'string' },",
+                  "            updated_at: { type: 'string' }",
+                  "        }",
+                  "    };",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.jsonSchema(postSchema);",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"userId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"postTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"postBodyText\"));",
+                  "    pm.expect(j.status).to.eql('draft');",
+                  "    pm.expect(j.published_at).to.be.null;",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    pm.collectionVariables.set('postId', j.id);",
+                  "    pm.collectionVariables.set('expUserId', j.user_id);",
+                  "    pm.collectionVariables.set('expTitle', j.title);",
+                  "    pm.collectionVariables.set('expBody', j.body);",
+                  "    pm.collectionVariables.set('expStatus', j.status);",
+                  "});",
+                  "pm.test(\"Location header points at the new post\", function () {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include(pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET created post",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create published post (title with surrounding spaces)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId}}\", \"title\": \"   {{postTitle2}}   \", \"body\": \"{{postBodyText}}\", \"status\": \"published\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Title trimmed, published_at set by the server\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"postTitle2\"));",
+                  "    pm.expect(j.status).to.eql('published');",
+                  "    pm.expect(j.published_at).to.be.a('string');",
+                  "    pm.collectionVariables.set('postId2', j.id);",
+                  "    pm.collectionVariables.set('publishedAt', j.published_at);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET published post",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId2}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored values match\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"postTitle2\"));",
+                  "    pm.expect(j.status).to.eql('published');",
+                  "    pm.expect(j.published_at).to.eql(pm.collectionVariables.get(\"publishedAt\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: author has exactly the two new posts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[user_id]={{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[user_id]",
+                  "value": "{{userId}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User has exactly 2 post(s)\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(2);",
+                  "});",
+                  "pm.test(\"Expected post ids are present\", function () {",
+                  "    const ids = pm.response.json().data.map(p => p.id);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"postId2\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: filter user + status=published finds one post",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[user_id]={{userId}}&filter[status]=published",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[user_id]",
+                  "value": "{{userId}}"
+                },
+                {
+                  "key": "filter[status]",
+                  "value": "published"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User has exactly 1 post(s)\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(1);",
+                  "});",
+                  "pm.test(\"Expected post ids are present\", function () {",
+                  "    const ids = pm.response.json().data.map(p => p.id);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"postId2\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: include=user embeds the author",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}?include=user",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ],
+              "query": [
+                {
+                  "key": "include",
+                  "value": "user"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Embedded user is the author\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.user).to.be.an('object');",
+                  "    pm.expect(j.user.id).to.eql(pm.collectionVariables.get(\"userId\"));",
+                  "    pm.expect(j.user.email).to.eql(pm.collectionVariables.get(\"userEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: own post is not visible without token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Each create is verified with a GET and list queries."
+    },
+    {
+      "name": "03 Create - negative",
+      "item": [
+        {
+          "name": "Create without token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId}}\", \"title\": \"{{negTitle}}\", \"body\": \"text\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"WWW-Authenticate header is present\", function () {",
+                  "    pm.response.to.have.header('WWW-Authenticate');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create with invalid token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId}}\", \"title\": \"{{negTitle}}\", \"body\": \"text\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid-token-for-negative-test",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"WWW-Authenticate header is present\", function () {",
+                  "    pm.response.to.have.header('WWW-Authenticate');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create without user_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"{{negTitle}}\", \"body\": \"text\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /user_id\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/user_id\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create without title",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId}}\", \"body\": \"text {{negTitle}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /title\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/title\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create without body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId}}\", \"title\": \"{{negTitle}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /body\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/body\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create with empty object",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /user_id\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/user_id\");",
+                  "});",
+                  "pm.test(\"Error points at /title\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/title\");",
+                  "});",
+                  "pm.test(\"Error points at /body\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/body\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create with blank title",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId}}\", \"title\": \"   \", \"body\": \"text {{negTitle}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /title\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/title\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create with invalid status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId}}\", \"title\": \"{{negTitle}}\", \"body\": \"text\", \"status\": \"archived\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /status\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create with non-existent user_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{$randomUUID}}\", \"title\": \"{{negTitle}}\", \"body\": \"text\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /user_id\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/user_id\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create with malformed user_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"abc\", \"title\": \"{{negTitle}}\", \"body\": \"text\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /user_id\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/user_id\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create with malformed JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [400, 422]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: author still has exactly 2 posts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[user_id]={{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[user_id]",
+                  "value": "{{userId}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User has exactly 2 post(s)\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(2);",
+                  "});",
+                  "pm.test(\"Expected post ids are present\", function () {",
+                  "    const ids = pm.response.json().data.map(p => p.id);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"postId2\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: no post with the negative title exists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?search={{negTitle}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{negTitle}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Nothing was created\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Auth and validation failures; final requests prove nothing was created."
+    },
+    {
+      "name": "04 Update - positive",
+      "item": [
+        {
+          "name": "Read post and remember its ETag",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"ETag header is present\", function () {",
+                  "    pm.expect(pm.response.headers.has('ETag')).to.be.true;",
+                  "});",
+                  "if (pm.response.headers.has('ETag')) { pm.collectionVariables.set(\"etagOld\", pm.response.headers.get('ETag')); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH title",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"{{postTitleUpdated}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only the title changed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"postTitleUpdated\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.collectionVariables.set('expTitle', j.title);",
+                  "});",
+                  "if (pm.response.headers.has('ETag')) { pm.collectionVariables.set(\"etag\", pm.response.headers.get('ETag')); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET after title change",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH body with current If-Match",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{etag}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"body\": \"{{postBodyUpdated}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Body changed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"postBodyUpdated\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.collectionVariables.set('expBody', j.body);",
+                  "});",
+                  "if (pm.response.headers.has('ETag')) { pm.collectionVariables.set(\"etag\", pm.response.headers.get('ETag')); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET after body change",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH with stale If-Match -> 412",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{etagOld}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Should not be applied {{runId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 412\", function () {",
+                  "    pm.response.to.have.status(412);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: stale PATCH changed nothing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH status draft -> published",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"published\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"published_at is set by the server\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.status).to.eql('published');",
+                  "    pm.expect(j.published_at).to.be.a('string');",
+                  "    pm.collectionVariables.set('expStatus', j.status);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET after publishing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH status published -> draft",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"draft\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"published_at is cleared\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.status).to.eql('draft');",
+                  "    pm.expect(j.published_at).to.be.null;",
+                  "    pm.collectionVariables.set('expStatus', j.status);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET after reverting to draft",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH user_id (move post to second user)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{userId2}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Author changed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"userId2\"));",
+                  "    pm.collectionVariables.set('expUserId', j.user_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET after changing the author",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: second user now has the post",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[user_id]={{userId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[user_id]",
+                  "value": "{{userId2}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User has exactly 1 post(s)\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(1);",
+                  "});",
+                  "pm.test(\"Expected post ids are present\", function () {",
+                  "    const ids = pm.response.json().data.map(p => p.id);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"postId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: first user keeps only the published post",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[user_id]={{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[user_id]",
+                  "value": "{{userId}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User has exactly 1 post(s)\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(1);",
+                  "});",
+                  "pm.test(\"Expected post ids are present\", function () {",
+                  "    const ids = pm.response.json().data.map(p => p.id);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"postId2\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH with Prefer: return=minimal",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Prefer",
+                "value": "return=minimal"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"{{postTitle}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [200, 204]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});",
+                  "pm.test(\"Response body is empty\", function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "pm.collectionVariables.set(\"expTitle\", pm.collectionVariables.get(\"postTitle\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET after minimal PATCH",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "PATCH with ETag/If-Match, status transitions and author change; every change verified with GET."
+    },
+    {
+      "name": "05 Update - negative",
+      "item": [
+        {
+          "name": "PATCH without token",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Hacker {{runId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"WWW-Authenticate header is present\", function () {",
+                  "    pm.response.to.have.header('WWW-Authenticate');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH with invalid token",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Hacker {{runId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid-token-for-negative-test",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"WWW-Authenticate header is present\", function () {",
+                  "    pm.response.to.have.header('WWW-Authenticate');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH with blank title",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"   \"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /title\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/title\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH with invalid status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"archived\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /status\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH with non-existent user_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"{{$randomUUID}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /user_id\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/user_id\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH with malformed user_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": \"abc\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Error body describes a validation failure\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.code).to.eql('validation_failed');",
+                  "    pm.expect(j.errors).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error points at /user_id\", function () {",
+                  "    pm.expect(pm.response.json().errors.map(e => e.pointer)).to.include(\"/user_id\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH non-existent post",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{$randomUUID}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{$randomUUID}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Ghost\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: post unchanged by all failed PATCH requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH read-only sample post",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{samplePostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{samplePostId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Hacked sample {{runId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Error body reports 403\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: sample post unchanged",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{samplePostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{samplePostId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Sample title unchanged\", function () {",
+                  "    pm.expect(pm.response.json().title).to.eql(pm.collectionVariables.get(\"samplePostTitle\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Delete - negative",
+      "item": [
+        {
+          "name": "DELETE without token",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"WWW-Authenticate header is present\", function () {",
+                  "    pm.response.to.have.header('WWW-Authenticate');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE with invalid token",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid-token-for-negative-test",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"WWW-Authenticate header is present\", function () {",
+                  "    pm.response.to.have.header('WWW-Authenticate');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE non-existent post",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{$randomUUID}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{$randomUUID}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE read-only sample post",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{samplePostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{samplePostId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Error body reports 403\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE with stale If-Match",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{etagOld}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 412\", function () {",
+                  "    pm.response.to.have.status(412);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: post still exists after all failed deletes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored post matches the expected state\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.id).to.eql(pm.collectionVariables.get(\"postId\"));",
+                  "    pm.expect(j.user_id).to.eql(pm.collectionVariables.get(\"expUserId\"));",
+                  "    pm.expect(j.title).to.eql(pm.collectionVariables.get(\"expTitle\"));",
+                  "    pm.expect(j.body).to.eql(pm.collectionVariables.get(\"expBody\"));",
+                  "    pm.expect(j.status).to.eql(pm.collectionVariables.get(\"expStatus\"));",
+                  "    pm.expect(j.read_only).to.be.false;",
+                  "    if (j.status === 'draft') { pm.expect(j.published_at, 'draft has no published_at').to.be.null; }",
+                  "    else { pm.expect(j.published_at, 'published has published_at').to.be.a('string'); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: sample post still exists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{samplePostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{samplePostId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Delete - positive",
+      "item": [
+        {
+          "name": "DELETE post",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Response body is empty\", function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: GET deleted post -> 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: second user has no posts anymore",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[user_id]={{userId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[user_id]",
+                  "value": "{{userId2}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User has exactly 0 post(s)\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: other post of first user is untouched",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts?filter[user_id]={{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "filter[user_id]",
+                  "value": "{{userId}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User has exactly 1 post(s)\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(1);",
+                  "});",
+                  "pm.test(\"Expected post ids are present\", function () {",
+                  "    const ids = pm.response.json().data.map(p => p.id);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"postId2\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE post again -> 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Deletes only posts created by this run."
+    },
+    {
+      "name": "99 Teardown",
+      "item": [
+        {
+          "name": "Teardown: DELETE first post (if it still exists)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"postId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [204, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teardown: DELETE published post",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId2}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"postId2\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: published post gone",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId2}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"postId2\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teardown: DELETE author user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"userId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: author gone",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"userId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teardown: DELETE second user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId2}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"userId2\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify: second user gone",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId2}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"userId2\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error body reports 404\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teardown: clear run variables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users?page[size]=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page[size]",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "[\"userId\", \"userId2\", \"postId\", \"postId2\", \"etag\", \"etagOld\", \"samplePostId\", \"samplePostTitle\", \"samplePostUserId\", \"expTitle\", \"expBody\", \"expStatus\", \"expUserId\", \"publishedAt\", \"runId\", \"userEmail\", \"userEmail2\", \"postTitle\", \"postTitle2\", \"postTitleUpdated\", \"postBodyText\", \"postBodyUpdated\", \"negTitle\"].forEach(function (k) { pm.collectionVariables.unset(k); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Posts first, then the helper users."
+    }
+  ]
+}
